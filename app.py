@@ -50,12 +50,37 @@ st.markdown(
 )
 
 
+def find_model_file():
+    """Cari berkas model di beberapa lokasi agar tahan terhadap perbedaan struktur repositori."""
+    base = Path(__file__).parent
+    candidates = [
+        MODEL_PATH,
+        base / "dropout_model.joblib",
+        base / "model" / "dropout_model.joblib",
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    found = sorted(base.rglob("*.joblib"))
+    return found[0] if found else None
+
+
 @st.cache_resource
-def load_bundle():
-    return joblib.load(MODEL_PATH)
+def load_bundle(path: str):
+    return joblib.load(path)
 
 
-bundle = load_bundle()
+_model_file = find_model_file()
+if _model_file is None:
+    st.error(
+        "Berkas model (`dropout_model.joblib`) tidak ditemukan di repositori. "
+        "Pastikan folder `model/` beserta isinya sudah diunggah ke GitHub."
+    )
+    st.write("Isi folder aplikasi:", sorted(p.name for p in Path(__file__).parent.iterdir()))
+    st.stop()
+
+
+bundle = load_bundle(str(_model_file))
 model = bundle["model"]
 FEATURES = bundle["features"]
 THRESHOLD = bundle["threshold"]
